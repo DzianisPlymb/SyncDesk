@@ -1,0 +1,10 @@
+build/
+dist/
+bin/
+obj/
+.DS_Store
+Demo/
+/SyncDesk Demo.app/
+/SyncDesk-*.zip
+/.venv/
+__pycache__/

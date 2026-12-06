@@ -1,0 +1,154 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="SyncDesk.MainWindow"
+    Title="SyncDesk — синхронизация папок"
+    Width="1000"
+    Height="740"
+    MinWidth="800"
+    MinHeight="640">
+    <Grid Margin="24" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <StackPanel>
+                <TextBlock Text="Синхронизация папок" FontSize="26" FontWeight="SemiBold" />
+                <TextBlock Text="Синхронизация по SFTP" Opacity=".75" />
+            </StackPanel>
+            <Button Grid.Column="1" Name="HistoryButton" Content="История синхронизаций"
+                    VerticalAlignment="Center" Click="ToggleHistory" />
+            <Button Grid.Column="2" Content="Открыть логи" VerticalAlignment="Center" Click="OpenLogs" />
+        </Grid>
+        <StackPanel Grid.Row="1" Name="Settings" Spacing="7">
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <TextBlock Text="Направление" VerticalAlignment="Center" />
+                <CheckBox Name="SendFiles" Content="Mac → сервер" IsChecked="True" />
+                <CheckBox Name="ReceiveFiles" Content="Сервер → Mac" />
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*,*,Auto" ColumnSpacing="8">
+                <TextBlock Text="Профиль" VerticalAlignment="Center" />
+                <ComboBox
+                    Grid.Column="1"
+                    Name="Saved"
+                    HorizontalAlignment="Stretch"
+                    SelectionChanged="LoadProfile" />
+                <TextBox Grid.Column="2" Name="ProfileName" PlaceholderText="Имя профиля" />
+                <Button Grid.Column="3" Content="Сохранить профиль" Click="SaveProfile" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Name="RestoreStartup" Content="Вернуть исходные настройки" Click="RestoreStartupClick" />
+                <StackPanel Name="ProfileActions" Orientation="Horizontal" Spacing="8" IsEnabled="False">
+                <Button Name="Rename" Content="Переименовать" Click="RenameProfile"
+                        ToolTip.Tip="Введите новое имя в поле имени профиля" />
+                <Button Name="Duplicate" Content="Дублировать" Click="DuplicateProfile" />
+                <Button Name="Delete" Content="Удалить профиль…" Click="AskDeleteProfile" />
+            </StackPanel>
+            </StackPanel>
+            <StackPanel Name="DeletePrompt" Orientation="Horizontal" Spacing="8" IsVisible="False">
+                <TextBlock Name="DeleteQuestion" MaxWidth="340" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <Button Name="ConfirmDelete" Content="Удалить профиль" Click="DeleteProfile" />
+                <Button Name="KeepProfile" Content="Отмена" Click="CancelDeleteProfile" />
+            </StackPanel>
+            <Grid ColumnDefinitions="2*,100,2*" ColumnSpacing="8" RowDefinitions="Auto,Auto">
+                <TextBlock Text="SSH-сервер" />
+                <TextBlock Grid.Column="1" Text="Порт" />
+                <TextBlock Grid.Column="2" Text="Пользователь" />
+                <TextBox Grid.Row="1" Name="Host" Text="localhost" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="Port" Text="22" />
+                <TextBox Grid.Row="1" Grid.Column="2" Name="User" />
+            </Grid>
+            <Grid
+                ColumnDefinitions="185,*,Auto"
+                RowDefinitions="Auto,Auto,Auto"
+                ColumnSpacing="8"
+                RowSpacing="5">
+                <TextBlock Text="Локальная папка" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Name="Local" />
+                <Button Grid.Column="2" Content="Выбрать…" Click="Pick" />
+                <TextBlock Grid.Row="1" Text="Папка на сервере" VerticalAlignment="Center" />
+                <TextBox Grid.Row="1" Grid.Column="1" Name="Remote" />
+                <Button Grid.Row="1" Grid.Column="2" Name="BrowseRemote" Content="Выбрать…" Click="PickRemote" />
+                <TextBlock Grid.Row="2" Text="Исключения через ;" VerticalAlignment="Center" />
+                <TextBox
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    Grid.ColumnSpan="2"
+                    Name="Masks"
+                    Text=".DS_Store;*.tmp" />
+            </Grid>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+            <Button Name="Probe" Content="Проверить соединение" Click="ProbeClick" />
+            <Button Name="Compare" Content="Сравнить" Click="CompareClick" />
+            <Button
+                Name="Run"
+                Content="Синхронизировать"
+                Click="RunClick"
+                Background="#146864"
+                Foreground="White"
+                IsEnabled="False" />
+            <Button Name="Cancel" Content="Отмена" Click="CancelClick" IsEnabled="False" />
+        </StackPanel>
+        <Grid Grid.Row="3" Name="PlanPanel" RowDefinitions="Auto,Auto,*">
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                <TextBlock Text="Показать" VerticalAlignment="Center" />
+                <ComboBox Name="RowFilter" MinWidth="150" SelectedIndex="0">
+                    <ComboBoxItem Content="Все" />
+                    <ComboBoxItem Content="К передаче" />
+                    <ComboBoxItem Content="Ошибки" />
+                </ComboBox>
+                <Button Name="DiscardPlan" Content="Сбросить план" Click="DiscardPlanClick" IsEnabled="False" />
+            </StackPanel>
+            <Border Grid.Row="1" Background="#223d5055" Padding="12,8">
+                <Grid ColumnDefinitions="54,*,155,145">
+                    <TextBlock Text="Выбор" />
+                    <TextBlock Grid.Column="1" Text="Относительный путь" />
+                    <TextBlock Grid.Column="2" Text="План" />
+                    <TextBlock Grid.Column="3" Text="Результат" />
+                </Grid>
+            </Border>
+            <ListBox Grid.Row="2" Name="Table">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="54,*,155,145" Margin="2,1">
+                            <CheckBox IsVisible="{Binding CanSelect}" IsChecked="{Binding Selected, Mode=TwoWay}"
+                                      AutomationProperties.Name="{Binding Path}" />
+                            <TextBlock Grid.Column="1"
+                                Text="{Binding Path}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTip.Tip="{Binding Path}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Action}" />
+                            <TextBlock Grid.Column="3" Text="{Binding Result}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+        <Grid Grid.Row="3" Name="HistoryPanel" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="8">
+            <TextBlock Text="История синхронизаций" FontSize="18" FontWeight="SemiBold" />
+            <ListBox Grid.Row="1" Name="HistoryList">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="4" Spacing="3">
+                            <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Source}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Destination}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Result}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Grid.Row="1" Name="HistoryNote" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+        <StackPanel Grid.Row="4" Spacing="6">
+            <TextBlock Name="Current" TextTrimming="CharacterEllipsis" />
+            <TextBlock Name="Estimate" IsVisible="False" TextWrapping="Wrap" />
+            <ProgressBar Name="Bar" Height="7" Maximum="100" />
+            <TextBlock Name="Status" Text="Выберите папки и нажмите «Сравнить»." TextWrapping="Wrap" />
+        </StackPanel>
+    </Grid>
+</Window>
